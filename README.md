@@ -1,38 +1,41 @@
-# Cornell Notes
+# cornell-notes
 
-A single-file Cornell note-taking page (`index.html`) that saves to `localStorage` and exports Markdown in a shape that fits a `k()` shell note workflow.
+Just a single HTML file for jotting things down with the Cornell method. No accounts, no backend, no build step—just open it and write.
 
-## What It Does
+I made this because my brain forgets things easily, and full-blown note apps make me spend more time tweaking themes than actually taking notes. It saves straight to `localStorage` and spits out plain Markdown that plays nicely with my `k()` shell function.
 
-- Keeps Cornell notes in one view: cue/question, main notes, optional analogy and reference, and a short summary.
-- Auto-saves changes locally and ships with two starter notes so the page is not blank on first open.
-- Lets you create, search, jump to a random note, and delete with an inline confirmation.
-- Previews, copies, and downloads `.md` files (`Ctrl+Enter` / `Cmd+Enter`).
+## how it works
 
-## GitHub Pages
+- **Cue / Notes / Summary** in one clean sheet, with optional spots for analogies and links when you actually feel like adding them.
+- **Auto-saves as you type.** Comes with two sample notes so you are not staring at a blank screen.
+- **Quick actions** tucked inside a single menu: search, jump to a random note, copy/download `.md`, or delete.
+- Press `Ctrl+Enter` (`Cmd+Enter` on Mac) to peek at the raw Markdown.
 
-Pushes to `main` run `.github/workflows/deploy.yml` to publish the repo to GitHub Pages. In `yusrb2/cornell-notes`, set **Settings -> Pages -> Source** to **GitHub Actions**.
+## hosting
 
-## One-Click Launcher (Artix Linux)
+Pushes to `main` trigger `.github/workflows/deploy.yml` and ship straight to GitHub Pages.
+If you fork this, just flip **Settings -> Pages -> Source** to **GitHub Actions**.
 
-Save this as `~/.local/share/applications/cornell-notes.desktop`:
+## one-click launcher (artix / linux)
+
+Drop this in `~/.local/share/applications/cornell-notes.desktop`:
 
 ```ini
 [Desktop Entry]
 Type=Application
 Name=Cornell Notes
-Comment=Open Cornell Notes in your browser
-Exec=xdg-open [https://yusrb2.github.io/cornell-notes/](https://yusrb2.github.io/cornell-notes/)
+Comment=Open Cornell Notes in browser
+Exec=xdg-open https://yusrb2.github.io/cornell-notes/
 Terminal=false
 Categories=Office;Utility;
 ```
 
-Refresh the desktop cache if your launcher needs it:
+Then refresh your desktop database:
 
 ```bash
 update-desktop-database ~/.local/share/applications 2>/dev/null || true
 ```
 
-## License
+## license
 
-GNU General Public License v3.0 (GPL-3.0). See [LICENSE](LICENSE).
+GPL-3.0. Do whatever you want with it as long as you keep it open. See [LICENSE](LICENSE).
