@@ -156,6 +156,53 @@ html, body { min-height: 100%; background: #fff; color: #1f2328; font-family: "I
     <pre id="markdownPre" class="markdown-pre"></pre>
   </div>
 </main>
-<script></script>
+<script>(() => {
+  const STORAGE_KEY = "cornell_simple_notes_v1";
+  const pad = (n) => String(n).padStart(2, "0");
+  const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const toSlug = (t) => (t || "").toLowerCase().trim().replace(/[^a-z0-9\s-]/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "") || "catatan";
+  const SEED_NOTES = [
+    { id: "seed-ax2012-aot-cache", date: "2026-12-27", title: "Cache AOT di Dynamics AX 2012", topic: "ax2012, x++", cue: "Kenapa perubahan X++ kadang belum kelihatan di client?\n\nKata kunci:\n- Cache AOS\n- File .auc", notes: "Client dan AOS menyimpan metadata serta objek AOT di cache lokal supaya tidak perlu menarik definisi ulang dari database setiap kali form atau class dibuka.\n\nKalau habis ubah X++ tapi hasilnya masih versi lama, refresh cache (Tools > Caches) atau hapus file .auc di sisi client, lalu restart AOS bila masih belum berubah.", analogy: "Menaruh fotokopi dokumen yang sering dipakai di meja kerja daripada bolak-balik ke gudang arsip.", ref: "Catatan kerja AX 2012", summary: "Perubahan X++ bisa tertahan di cache lokal AOS atau file .auc, jadi perlu refresh cache supaya versi terbaru terbaca." },
+    { id: "seed-dns-ttl", date: "2026-12-27", title: "Cara Kerja DNS TTL", topic: "jaringan, dns", cue: "Kenapa ganti IP domain tidak langsung berubah untuk semua orang?", notes: "Saat alamat IP domain diubah, DNS resolver di ISP maupun perangkat pengguna masih menyimpan record lama selama durasi TTL (Time To Live).\n\nResolver baru akan menanyakan IP terbaru ke authoritative DNS server setelah waktu TTL habis.", analogy: "Nomor telepon lama di buku kontak yang tetap dipakai sampai masa berlakunya habis dan baru diperbarui.", ref: "https://developer.mozilla.org/en-US/docs/Glossary/DNS", summary: "TTL menentukan berapa lama resolver boleh menyimpan IP lama; kecilkan nilainya sebelum migrasi server agar perpindahan lebih cepat." }
+  ];
+  let notes = [], activeId = null, saveTimer = null;
+  const el = Object.fromEntries([...document.querySelectorAll("[id]")].map((n) => [n.id, n]));
+  const setStatus = (t) => { el.saveStatus.textContent = t; };
+  const getActiveNote = () => notes.find((n) => n.id === activeId) || null;
+  const persistNotes = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); } catch { setStatus("Gagal menyimpan"); } };
+  const loadNotes = () => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      notes = Array.isArray(parsed) && parsed.length ? parsed : SEED_NOTES.map((x) => ({ ...x }));
+    } catch { notes = SEED_NOTES.map((x) => ({ ...x })); }
+    activeId = notes[0].id;
+    persistNotes();
+  };
+  const renderEditor = () => {
+    const n = getActiveNote();
+    if (!n) return;
+    el.titleInput.value = n.title || "";
+    el.dateInput.value = n.date || todayISO();
+    el.topicInput.value = n.topic || "";
+    el.cueInput.value = n.cue || "";
+    el.notesInput.value = n.notes || "";
+    el.analogyInput.value = n.analogy || "";
+    el.refInput.value = n.ref || "";
+    el.summaryInput.value = n.summary || "";
+    el.extrasDetails.open = Boolean((n.analogy || "").trim() || (n.ref || "").trim());
+  };
+  const scheduleSave = () => {
+    const n = getActiveNote();
+    if (!n) return;
+    Object.assign(n, { title: el.titleInput.value, date: el.dateInput.value || todayISO(), topic: el.topicInput.value, cue: el.cueInput.value, notes: el.notesInput.value, analogy: el.analogyInput.value, ref: el.refInput.value, summary: el.summaryInput.value });
+    setStatus("Menyimpan...");
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { persistNotes(); setStatus("Tersimpan"); }, 350);
+  };
+  [el.titleInput, el.dateInput, el.topicInput, el.cueInput, el.notesInput, el.analogyInput, el.refInput, el.summaryInput].forEach((i) => i.addEventListener("input", scheduleSave));
+  loadNotes();
+  renderEditor();
+  window.__cornell = { getState: () => ({ notes, activeId, setActive: (id) => { activeId = id; }, persistNotes, renderEditor, setStatus, todayISO, toSlug }) };
+})();</script>
 </body>
 </html>
