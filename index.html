@@ -17,10 +17,145 @@ html, body { min-height: 100%; background: #fff; color: #1f2328; font-family: "I
 .btn-outline { border-color: #e5e7eb; background: #fff; }
 .btn-outline:hover { border-color: #cbd5e1; }
 .btn-danger { color: #b91c1c; }
+.topbar { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid #e5e7eb; }
+.topbar-inner { max-width: 960px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.topbar-left, .topbar-right { display: flex; align-items: center; gap: 10px; }
+.note-select { font-family: "Inter", sans-serif; font-size: 13.5px; font-weight: 500; color: #1f2328; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 6px 10px; max-width: 260px; outline: none; cursor: pointer; }
+.note-select:focus, .menu-search:focus, .extra-input:focus { border-color: #2563eb; }
+.save-status { font-size: 12.5px; color: #57606a; white-space: nowrap; }
+.menu-wrapper { position: relative; }
+.menu-popover { position: absolute; right: 0; top: calc(100% + 6px); width: 260px; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; z-index: 30; }
+.menu-search { width: 100%; font-family: "Inter", sans-serif; font-size: 13px; color: #1f2328; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 7px 10px; outline: none; margin-bottom: 8px; }
+.menu-item { width: 100%; text-align: left; font-family: "Inter", sans-serif; font-size: 13.5px; color: #1f2328; background: transparent; border: none; border-radius: 6px; padding: 8px 10px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+.menu-item:hover { background: #f8fafc; }
+.menu-item.danger { color: #b91c1c; }
+.menu-divider { height: 1px; background: #e5e7eb; margin: 6px 0; }
+.menu-shortcut { font-size: 11px; color: #57606a; }
+.confirm-box { border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px; margin-top: 6px; }
+.confirm-box p { font-size: 12.5px; color: #1f2328; margin-bottom: 8px; }
+.confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.page-container { max-width: 960px; margin: 0 auto; padding: 40px 24px 64px; }
+.note-header { margin-bottom: 32px; padding-bottom: 20px; border-bottom: 1px solid #e5e7eb; }
+.title-input { width: 100%; font-family: "Inter", sans-serif; font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; color: #1f2328; border: none; background: transparent; outline: none; margin-bottom: 10px; }
+.title-input::placeholder, .cornell-textarea::placeholder, .summary-textarea::placeholder { color: #9ca3af; font-weight: 500; }
+.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 13px; color: #57606a; }
+.meta-field { display: inline-flex; align-items: center; gap: 6px; }
+.meta-input { font-family: "Inter", sans-serif; font-size: 13px; color: #1f2328; border: none; border-bottom: 1px solid transparent; background: transparent; padding: 2px 4px; outline: none; }
+.meta-input:focus { border-bottom-color: #2563eb; }
+.meta-input.topic { width: 180px; }
+.cornell-grid { display: grid; grid-template-columns: 32% 68%; border-bottom: 1px solid #e5e7eb; min-height: 360px; }
+.cornell-cue { padding: 0 28px 28px 0; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column; }
+.cornell-notes { padding: 0 0 28px 28px; display: flex; flex-direction: column; }
+.field-label { font-family: "Inter", sans-serif; font-size: 13px; font-weight: 600; color: #1f2328; margin-bottom: 4px; }
+.field-hint { font-family: "Inter", sans-serif; font-size: 12.5px; color: #57606a; margin-bottom: 14px; line-height: 1.45; }
+.cornell-textarea { width: 100%; flex: 1; min-height: 220px; border: none; background: transparent; resize: vertical; outline: none; font-family: "Source Sans 3", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16.5px; line-height: 1.65; color: #1f2328; }
+.cornell-textarea:focus, .summary-textarea:focus { border-left: 2px solid #2563eb; padding-left: 10px; margin-left: -12px; }
+.extras-details { margin-top: 20px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+.extras-details summary { font-family: "Inter", sans-serif; font-size: 13px; font-weight: 500; color: #57606a; cursor: pointer; user-select: none; list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.extras-details summary:hover { color: #2563eb; }
+.extras-details summary::before { content: "+"; font-weight: 600; font-size: 14px; }
+.extras-details[open] summary::before { content: "−"; color: #2563eb; }
+.extras-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+.extra-group { display: flex; flex-direction: column; gap: 6px; }
+.extra-group label { font-family: "Inter", sans-serif; font-size: 12px; font-weight: 500; color: #57606a; }
+.extra-input { font-family: "Source Sans 3", sans-serif; font-size: 15px; color: #1f2328; border: 1px solid #e5e7eb; border-radius: 6px; padding: 8px 10px; outline: none; background: #fff; }
+.cornell-summary { padding-top: 28px; }
+.summary-textarea { width: 100%; min-height: 76px; border: none; background: transparent; resize: vertical; outline: none; font-family: "Source Sans 3", -apple-system, BlinkMacSystemFont, sans-serif; font-size: 16px; line-height: 1.6; color: #1f2328; }
+.markdown-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid #e5e7eb; }
+.markdown-actions { display: flex; align-items: center; gap: 8px; }
+.markdown-filename { font-size: 13px; color: #57606a; }
+.markdown-pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.7; color: #1f2328; white-space: pre-wrap; word-break: break-word; }
+@media (max-width: 720px) {
+  .topbar-inner { padding: 10px 16px; }
+  .note-select { max-width: 160px; }
+  .page-container { padding: 24px 16px 48px; }
+  .title-input { font-size: 24px; }
+  .cornell-grid { grid-template-columns: 1fr; min-height: auto; }
+  .cornell-cue { padding: 0 0 24px; border-right: none; border-bottom: 1px solid #e5e7eb; }
+  .cornell-notes { padding: 24px 0; }
+  .cornell-textarea { min-height: 140px; }
+  .extras-fields { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
-<main id="app"></main>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <select id="noteSelect" class="note-select" aria-label="Pilih catatan"></select>
+      <button id="btnNew" class="btn btn-primary" type="button">+ Baru</button>
+    </div>
+    <div class="topbar-right">
+      <span id="saveStatus" class="save-status" aria-live="polite">Tersimpan</span>
+      <div class="menu-wrapper">
+        <button id="btnMenu" class="btn btn-outline" type="button" aria-expanded="false" aria-haspopup="true">Menu</button>
+        <div id="menuPopover" class="menu-popover hidden" role="menu">
+          <input id="searchInput" class="menu-search" type="text" placeholder="Cari catatan..." aria-label="Cari catatan" />
+          <button id="btnRandom" class="menu-item" type="button" role="menuitem"><span>Buka catatan acak</span></button>
+          <button id="btnToggleMarkdown" class="menu-item" type="button" role="menuitem"><span id="toggleMarkdownLabel">Lihat Markdown</span><span class="menu-shortcut">Ctrl+Enter</span></button>
+          <div class="menu-divider"></div>
+          <button id="btnCopyMenu" class="menu-item" type="button" role="menuitem"><span>Salin .md</span></button>
+          <button id="btnDownloadMenu" class="menu-item" type="button" role="menuitem"><span>Unduh .md</span></button>
+          <div class="menu-divider"></div>
+          <button id="btnDeleteTrigger" class="menu-item danger" type="button" role="menuitem"><span>Hapus catatan</span></button>
+          <div id="confirmBox" class="confirm-box hidden">
+            <p id="confirmText">Yakin hapus catatan ini?</p>
+            <div class="confirm-actions">
+              <button id="btnCancelDelete" class="btn btn-outline" type="button">Batal</button>
+              <button id="btnConfirmDelete" class="btn btn-outline btn-danger" type="button">Ya, hapus</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="page-container">
+  <div id="editorView">
+    <section class="note-header">
+      <input id="titleInput" class="title-input" type="text" placeholder="Tulis judul catatan..." aria-label="Judul catatan" />
+      <div class="meta-row">
+        <label class="meta-field"><span>Tanggal</span><input id="dateInput" class="meta-input" type="date" aria-label="Tanggal catatan" /></label>
+        <label class="meta-field"><span>Topik</span><input id="topicInput" class="meta-input topic" type="text" placeholder="mis. jaringan, linux" aria-label="Topik catatan" /></label>
+      </div>
+    </section>
+    <section class="cornell-grid">
+      <div class="cornell-cue">
+        <label class="field-label" for="cueInput">Pertanyaan / Pemicu</label>
+        <p class="field-hint">Tulis 1 pertanyaan atau kata kunci yang bikin penasaran.</p>
+        <textarea id="cueInput" class="cornell-textarea" placeholder="Contoh: Kenapa IP domain tidak langsung berubah?"></textarea>
+      </div>
+      <div class="cornell-notes">
+        <label class="field-label" for="notesInput">Catatan Utama</label>
+        <p class="field-hint">Tulis jawaban dengan bahasamu sendiri—singkat juga tidak apa-apa.</p>
+        <textarea id="notesInput" class="cornell-textarea" placeholder="Tulis inti penjelasan di sini..."></textarea>
+        <details id="extrasDetails" class="extras-details">
+          <summary>Tambah analogi atau sumber (opsional)</summary>
+          <div class="extras-fields">
+            <div class="extra-group"><label for="analogyInput">Analogi / Contoh</label><input id="analogyInput" class="extra-input" type="text" placeholder="Perumpamaan sederhana..." /></div>
+            <div class="extra-group"><label for="refInput">Sumber / Referensi</label><input id="refInput" class="extra-input" type="text" placeholder="Link atau nama buku/catatan..." /></div>
+          </div>
+        </details>
+      </div>
+    </section>
+    <section class="cornell-summary">
+      <label class="field-label" for="summaryInput">Ringkasan (1–2 kalimat)</label>
+      <p class="field-hint">Kalau cuma boleh ingat satu hal dari catatan ini, apa?</p>
+      <textarea id="summaryInput" class="summary-textarea" rows="2" placeholder="Tulis kesimpulan singkatmu di sini..."></textarea>
+    </section>
+  </div>
+  <div id="markdownView" class="hidden" aria-label="Pratinjau Markdown">
+    <div class="markdown-toolbar">
+      <span id="markdownFilename" class="markdown-filename">2026-12-27-catatan.md</span>
+      <div class="markdown-actions">
+        <button id="btnBackToEdit" class="btn btn-outline" type="button">Kembali menulis</button>
+        <button id="btnCopyMd" class="btn btn-outline" type="button">Salin .md</button>
+        <button id="btnDownloadMd" class="btn btn-primary" type="button">Unduh .md</button>
+      </div>
+    </div>
+    <pre id="markdownPre" class="markdown-pre"></pre>
+  </div>
+</main>
 <script></script>
 </body>
 </html>
