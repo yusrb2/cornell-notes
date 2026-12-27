@@ -165,18 +165,56 @@ html, body { min-height: 100%; background: #fff; color: #1f2328; font-family: "I
     { id: "seed-ax2012-aot-cache", date: "2026-12-27", title: "Cache AOT di Dynamics AX 2012", topic: "ax2012, x++", cue: "Kenapa perubahan X++ kadang belum kelihatan di client?\n\nKata kunci:\n- Cache AOS\n- File .auc", notes: "Client dan AOS menyimpan metadata serta objek AOT di cache lokal supaya tidak perlu menarik definisi ulang dari database setiap kali form atau class dibuka.\n\nKalau habis ubah X++ tapi hasilnya masih versi lama, refresh cache (Tools > Caches) atau hapus file .auc di sisi client, lalu restart AOS bila masih belum berubah.", analogy: "Menaruh fotokopi dokumen yang sering dipakai di meja kerja daripada bolak-balik ke gudang arsip.", ref: "Catatan kerja AX 2012", summary: "Perubahan X++ bisa tertahan di cache lokal AOS atau file .auc, jadi perlu refresh cache supaya versi terbaru terbaca." },
     { id: "seed-dns-ttl", date: "2026-12-27", title: "Cara Kerja DNS TTL", topic: "jaringan, dns", cue: "Kenapa ganti IP domain tidak langsung berubah untuk semua orang?", notes: "Saat alamat IP domain diubah, DNS resolver di ISP maupun perangkat pengguna masih menyimpan record lama selama durasi TTL (Time To Live).\n\nResolver baru akan menanyakan IP terbaru ke authoritative DNS server setelah waktu TTL habis.", analogy: "Nomor telepon lama di buku kontak yang tetap dipakai sampai masa berlakunya habis dan baru diperbarui.", ref: "https://developer.mozilla.org/en-US/docs/Glossary/DNS", summary: "TTL menentukan berapa lama resolver boleh menyimpan IP lama; kecilkan nilainya sebelum migrasi server agar perpindahan lebih cepat." }
   ];
-  let notes = [], activeId = null, saveTimer = null;
+  const state = { notes: [], activeId: null, isMarkdownMode: false };
   const el = Object.fromEntries([...document.querySelectorAll("[id]")].map((n) => [n.id, n]));
-  const setStatus = (t) => { el.saveStatus.textContent = t; };
-  const getActiveNote = () => notes.find((n) => n.id === activeId) || null;
-  const persistNotes = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(notes)); } catch { setStatus("Gagal menyimpan"); } };
+  let saveTimer = null, selectTimer = null, statusTimer = null;
+
+  const setStatus = (t, reset = false) => {
+    el.saveStatus.textContent = t;
+    clearTimeout(statusTimer);
+    if (reset) statusTimer = setTimeout(() => { el.saveStatus.textContent = "Tersimpan"; }, 1600);
+  };
+  const getActiveNote = () => state.notes.find((n) => n.id === state.activeId) || null;
+  const persistNotes = () => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.notes)); }
+    catch { setStatus("Gagal menyimpan"); }
+  };
   const loadNotes = () => {
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      notes = Array.isArray(parsed) && parsed.length ? parsed : SEED_NOTES.map((x) => ({ ...x }));
-    } catch { notes = SEED_NOTES.map((x) => ({ ...x })); }
-    activeId = notes[0].id;
+      state.notes = Array.isArray(parsed) && parsed.length ? parsed : SEED_NOTES.map((x) => ({ ...x }));
+    } catch { state.notes = SEED_NOTES.map((x) => ({ ...x })); }
+    state.activeId = state.notes[0].id;
     persistNotes();
+  };
+  const closeMenu = () => {
+    el.menuPopover.classList.add("hidden");
+    el.confirmBox.classList.add("hidden");
+    el.btnMenu.setAttribute("aria-expanded", "false");
+  };
+  const buildMarkdown = (n) => {
+    const date = n.date || todayISO();
+    const slug = toSlug(n.title);
+    const refParts = [n.ref, n.analogy && `Analogi: ${n.analogy.trim()}`].map((x) => (x || "").trim()).filter(Boolean);
+    const lines = [`# ${date} - ${slug}`, (n.topic || "").trim() ? `tags: ${n.topic.trim()}` : null, "", `Q: ${(n.cue || "").trim().replace(/\n+/g, " / ")}`, `A: ${(n.notes || "").trim()}`, `Ref: ${refParts.join(" | ")}`].filter((x) => x !== null);
+    if ((n.summary || "").trim()) lines.push(`Ringkasan: ${n.summary.trim()}`);
+    return { filename: `${date}-${slug}.md`, content: lines.join("\n") };
+  };
+  const renderSelect = () => {
+    const q = (el.searchInput.value || "").trim().toLowerCase();
+    const list = state.notes.filter((n) => !q || [n.date, n.title, n.topic, n.cue, n.notes, n.analogy, n.ref, n.summary, toSlug(n.title)].join(" ").toLowerCase().includes(q));
+    el.noteSelect.innerHTML = "";
+    if (!list.length) {
+      el.noteSelect.innerHTML = "<option value=\"\">Tidak ada hasil</option>";
+      return;
+    }
+    list.forEach((n) => {
+      const o = document.createElement("option");
+      o.value = n.id;
+      o.textContent = (n.title || "").trim() || "Tanpa judul";
+      o.selected = n.id === state.activeId;
+      el.noteSelect.appendChild(o);
+    });
   };
   const renderEditor = () => {
     const n = getActiveNote();
@@ -191,123 +229,147 @@ html, body { min-height: 100%; background: #fff; color: #1f2328; font-family: "I
     el.summaryInput.value = n.summary || "";
     el.extrasDetails.open = Boolean((n.analogy || "").trim() || (n.ref || "").trim());
   };
+  const syncMode = () => {
+    el.editorView.classList.toggle("hidden", state.isMarkdownMode);
+    el.markdownView.classList.toggle("hidden", !state.isMarkdownMode);
+    el.toggleMarkdownLabel.textContent = state.isMarkdownMode ? "Kembali menulis" : "Lihat Markdown";
+    if (!state.isMarkdownMode) return;
+    const n = getActiveNote();
+    if (!n) return;
+    const md = buildMarkdown(n);
+    el.markdownFilename.textContent = md.filename;
+    el.markdownPre.textContent = md.content;
+  };
   const scheduleSave = () => {
     const n = getActiveNote();
     if (!n) return;
     Object.assign(n, { title: el.titleInput.value, date: el.dateInput.value || todayISO(), topic: el.topicInput.value, cue: el.cueInput.value, notes: el.notesInput.value, analogy: el.analogyInput.value, ref: el.refInput.value, summary: el.summaryInput.value });
     setStatus("Menyimpan...");
     clearTimeout(saveTimer);
+    clearTimeout(selectTimer);
     saveTimer = setTimeout(() => { persistNotes(); setStatus("Tersimpan"); }, 350);
+    selectTimer = setTimeout(renderSelect, 360);
   };
-  [el.titleInput, el.dateInput, el.topicInput, el.cueInput, el.notesInput, el.analogyInput, el.refInput, el.summaryInput].forEach((i) => i.addEventListener("input", scheduleSave));
-  loadNotes();
-  renderEditor();
-  window.__cornell = { getState: () => ({ notes, activeId, setActive: (id) => { activeId = id; }, persistNotes, renderEditor, setStatus, todayISO, toSlug }) };
-})();</script>
-<script>(() => {
-  const el = Object.fromEntries([...document.querySelectorAll("[id]")].map((n) => [n.id, n]));
-  const st = window.__cornell;
-  const closeMenu = () => { el.menuPopover.classList.add("hidden"); el.confirmBox.classList.add("hidden"); el.btnMenu.setAttribute("aria-expanded", "false"); };
-  const renderSelect = () => {
-    const { notes, activeId, toSlug } = st.getState();
-    const q = (el.searchInput.value || "").trim().toLowerCase();
-    const list = notes.filter((n) => !q || [n.date, n.title, n.topic, n.cue, n.notes, n.analogy, n.ref, n.summary, toSlug(n.title)].join(" ").toLowerCase().includes(q));
-    el.noteSelect.innerHTML = "";
-    if (!list.length) { el.noteSelect.innerHTML = "<option value=\"\">Tidak ada hasil</option>"; return; }
-    list.forEach((n) => {
-      const o = document.createElement("option");
-      o.value = n.id; o.textContent = (n.title || "").trim() || "Tanpa judul"; o.selected = n.id === activeId;
-      el.noteSelect.appendChild(o);
-    });
+  const copyMarkdown = () => {
+    const n = getActiveNote();
+    if (!n) return;
+    const { content } = buildMarkdown(n);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(content).catch(() => {});
+    }
+    const t = document.createElement("textarea");
+    t.value = content;
+    t.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(t);
+    t.select();
+    try { document.execCommand("copy"); } catch {}
+    document.body.removeChild(t);
+    closeMenu();
+    setStatus("Markdown disalin", true);
   };
-  el.noteSelect.addEventListener("change", (e) => { if (!e.target.value) return; st.setActive(e.target.value); closeMenu(); st.renderEditor(); });
-  el.btnNew.addEventListener("click", () => {
-    const { notes, todayISO } = st.getState();
-    const n = { id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, date: todayISO(), title: "", topic: "", cue: "", notes: "", analogy: "", ref: "", summary: "" };
-    notes.unshift(n); st.setActive(n.id); el.searchInput.value = ""; closeMenu(); st.persistNotes(); renderSelect(); st.renderEditor(); el.titleInput.focus(); st.setStatus("Tersimpan");
+  const downloadMarkdown = () => {
+    const n = getActiveNote();
+    if (!n) return;
+    const { filename, content } = buildMarkdown(n);
+    const url = URL.createObjectURL(new Blob([content], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    closeMenu();
+    setStatus("File diunduh", true);
+  };
+
+  el.noteSelect.addEventListener("change", (e) => {
+    if (!e.target.value) return;
+    state.activeId = e.target.value;
+    closeMenu();
+    renderEditor();
+    syncMode();
   });
-  el.btnMenu.addEventListener("click", (e) => { e.stopPropagation(); const h = el.menuPopover.classList.contains("hidden"); el.menuPopover.classList.toggle("hidden", !h); el.btnMenu.setAttribute("aria-expanded", String(h)); if (!h) el.confirmBox.classList.add("hidden"); });
+  el.btnNew.addEventListener("click", () => {
+    const n = { id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, date: todayISO(), title: "", topic: "", cue: "", notes: "", analogy: "", ref: "", summary: "" };
+    state.notes.unshift(n);
+    state.activeId = n.id;
+    state.isMarkdownMode = false;
+    el.searchInput.value = "";
+    closeMenu();
+    persistNotes();
+    renderSelect();
+    renderEditor();
+    syncMode();
+    el.titleInput.focus();
+    setStatus("Tersimpan");
+  });
+  el.btnMenu.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const h = el.menuPopover.classList.contains("hidden");
+    el.menuPopover.classList.toggle("hidden", !h);
+    el.btnMenu.setAttribute("aria-expanded", String(h));
+    if (!h) el.confirmBox.classList.add("hidden");
+  });
   el.menuPopover.addEventListener("click", (e) => e.stopPropagation());
   document.addEventListener("click", closeMenu);
   el.searchInput.addEventListener("input", renderSelect);
   el.btnRandom.addEventListener("click", () => {
-    const { notes, activeId } = st.getState();
-    if (!notes.length) return;
-    const pool = notes.length > 1 ? notes.filter((n) => n.id !== activeId) : notes;
-    st.setActive(pool[Math.floor(Math.random() * pool.length)].id);
-    closeMenu(); renderSelect(); st.renderEditor();
+    if (!state.notes.length) return;
+    const pool = state.notes.length > 1 ? state.notes.filter((n) => n.id !== state.activeId) : state.notes;
+    state.activeId = pool[Math.floor(Math.random() * pool.length)].id;
+    closeMenu();
+    renderSelect();
+    renderEditor();
+    syncMode();
   });
+  el.btnToggleMarkdown.addEventListener("click", () => {
+    state.isMarkdownMode = !state.isMarkdownMode;
+    closeMenu();
+    syncMode();
+  });
+  el.btnBackToEdit.addEventListener("click", () => {
+    state.isMarkdownMode = false;
+    syncMode();
+  });
+  [el.btnCopyMenu, el.btnCopyMd].forEach((b) => b.addEventListener("click", copyMarkdown));
+  [el.btnDownloadMenu, el.btnDownloadMd].forEach((b) => b.addEventListener("click", downloadMarkdown));
   el.btnDeleteTrigger.addEventListener("click", () => {
-    const { notes, activeId } = st.getState();
-    const n = notes.find((x) => x.id === activeId);
+    const n = getActiveNote();
     if (!n) return;
     el.confirmText.textContent = `Hapus "${(n.title || "").trim() || "catatan ini"}"?`;
     el.confirmBox.classList.remove("hidden");
   });
   el.btnCancelDelete.addEventListener("click", () => el.confirmBox.classList.add("hidden"));
   el.btnConfirmDelete.addEventListener("click", () => {
-    const { notes, activeId, todayISO } = st.getState();
-    if (notes.length === 1) { Object.assign(notes[0], { date: todayISO(), title: "", topic: "", cue: "", notes: "", analogy: "", ref: "", summary: "" }); }
-    else { const i = notes.findIndex((x) => x.id === activeId); if (i >= 0) notes.splice(i, 1); st.setActive(notes[0].id); }
-    closeMenu(); st.persistNotes(); renderSelect(); st.renderEditor(); st.setStatus("Catatan dihapus"); setTimeout(() => st.setStatus("Tersimpan"), 1600);
+    if (state.notes.length === 1) {
+      Object.assign(state.notes[0], { date: todayISO(), title: "", topic: "", cue: "", notes: "", analogy: "", ref: "", summary: "" });
+    } else {
+      const i = state.notes.findIndex((x) => x.id === state.activeId);
+      if (i >= 0) state.notes.splice(i, 1);
+      state.activeId = state.notes[0].id;
+    }
+    closeMenu();
+    persistNotes();
+    renderSelect();
+    renderEditor();
+    syncMode();
+    setStatus("Catatan dihapus", true);
   });
-  el.titleInput.addEventListener("input", () => clearTimeout(window.__selT) && (window.__selT = setTimeout(renderSelect, 360)));
-  renderSelect();
-  window.__cornell.closeMenu = closeMenu;
-  window.__cornell.renderSelect = renderSelect;
-})();</script>
-<script>(() => {
-  const el = Object.fromEntries([...document.querySelectorAll("[id]")].map((n) => [n.id, n]));
-  const st = window.__cornell;
-  const buildMarkdown = (n) => {
-    const date = n.date || st.todayISO(), slug = st.toSlug(n.title);
-    const refParts = [n.ref, n.analogy && `Analogi: ${n.analogy.trim()}`].map((x) => (x || "").trim()).filter(Boolean);
-    const lines = [`# ${date} - ${slug}`, (n.topic || "").trim() ? `tags: ${n.topic.trim()}` : null, "", `Q: ${(n.cue || "").trim().replace(/\n+/g, " / ")}`, `A: ${(n.notes || "").trim()}`, `Ref: ${refParts.join(" | ")}`].filter((x) => x !== null);
-    if ((n.summary || "").trim()) lines.push(`Ringkasan: ${n.summary.trim()}`);
-    return { filename: `${date}-${slug}.md`, content: lines.join("\n") };
-  };
-  const activeMd = () => { const { notes, activeId } = st.getState(); const n = notes.find((x) => x.id === activeId); return n ? buildMarkdown(n) : null; };
-  const copyMarkdown = () => {
-    const md = activeMd(); if (!md) return;
-    const t = document.createElement("textarea"); t.value = md.content; t.style.cssText = "position:fixed;opacity:0";
-    document.body.appendChild(t); t.select(); document.execCommand("copy"); document.body.removeChild(t);
-    st.closeMenu(); st.setStatus("Markdown disalin"); setTimeout(() => st.setStatus("Tersimpan"), 1600);
-  };
-  const downloadMarkdown = () => {
-    const md = activeMd(); if (!md) return;
-    const url = URL.createObjectURL(new Blob([md.content], { type: "text/markdown;charset=utf-8" }));
-    const a = document.createElement("a"); a.href = url; a.download = md.filename;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-    st.closeMenu(); st.setStatus("File diunduh"); setTimeout(() => st.setStatus("Tersimpan"), 1600);
-  };
-  [el.btnCopyMenu, el.btnCopyMd].forEach((b) => b.addEventListener("click", copyMarkdown));
-  [el.btnDownloadMenu, el.btnDownloadMd].forEach((b) => b.addEventListener("click", downloadMarkdown));
-  window.__cornell.buildMarkdown = buildMarkdown;
-})();</script>
-<script>(() => {
-  const el = Object.fromEntries([...document.querySelectorAll("[id]")].map((n) => [n.id, n]));
-  const st = window.__cornell;
-  let isMarkdownMode = false;
-  const syncMode = () => {
-    el.editorView.classList.toggle("hidden", isMarkdownMode);
-    el.markdownView.classList.toggle("hidden", !isMarkdownMode);
-    el.toggleMarkdownLabel.textContent = isMarkdownMode ? "Kembali menulis" : "Lihat Markdown";
-    if (!isMarkdownMode) return;
-    const { notes, activeId } = st.getState();
-    const n = notes.find((x) => x.id === activeId);
-    if (!n) return;
-    const md = st.buildMarkdown(n);
-    el.markdownFilename.textContent = md.filename;
-    el.markdownPre.textContent = md.content;
-  };
-  const toggleMode = () => { isMarkdownMode = !isMarkdownMode; st.closeMenu(); syncMode(); };
-  el.btnToggleMarkdown.addEventListener("click", toggleMode);
-  el.btnBackToEdit.addEventListener("click", () => { isMarkdownMode = false; syncMode(); });
-  el.btnNew.addEventListener("click", () => { isMarkdownMode = false; syncMode(); });
+  [el.titleInput, el.dateInput, el.topicInput, el.cueInput, el.notesInput, el.analogyInput, el.refInput, el.summaryInput].forEach((i) => i.addEventListener("input", scheduleSave));
   document.addEventListener("keydown", (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); toggleMode(); }
-    if (e.key === "Escape") st.closeMenu();
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+      e.preventDefault();
+      state.isMarkdownMode = !state.isMarkdownMode;
+      closeMenu();
+      syncMode();
+    }
+    if (e.key === "Escape") closeMenu();
   });
+
+  loadNotes();
+  renderSelect();
+  renderEditor();
   syncMode();
 })();</script>
 </body>
