@@ -284,5 +284,31 @@ html, body { min-height: 100%; background: #fff; color: #1f2328; font-family: "I
   [el.btnDownloadMenu, el.btnDownloadMd].forEach((b) => b.addEventListener("click", downloadMarkdown));
   window.__cornell.buildMarkdown = buildMarkdown;
 })();</script>
+<script>(() => {
+  const el = Object.fromEntries([...document.querySelectorAll("[id]")].map((n) => [n.id, n]));
+  const st = window.__cornell;
+  let isMarkdownMode = false;
+  const syncMode = () => {
+    el.editorView.classList.toggle("hidden", isMarkdownMode);
+    el.markdownView.classList.toggle("hidden", !isMarkdownMode);
+    el.toggleMarkdownLabel.textContent = isMarkdownMode ? "Kembali menulis" : "Lihat Markdown";
+    if (!isMarkdownMode) return;
+    const { notes, activeId } = st.getState();
+    const n = notes.find((x) => x.id === activeId);
+    if (!n) return;
+    const md = st.buildMarkdown(n);
+    el.markdownFilename.textContent = md.filename;
+    el.markdownPre.textContent = md.content;
+  };
+  const toggleMode = () => { isMarkdownMode = !isMarkdownMode; st.closeMenu(); syncMode(); };
+  el.btnToggleMarkdown.addEventListener("click", toggleMode);
+  el.btnBackToEdit.addEventListener("click", () => { isMarkdownMode = false; syncMode(); });
+  el.btnNew.addEventListener("click", () => { isMarkdownMode = false; syncMode(); });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); toggleMode(); }
+    if (e.key === "Escape") st.closeMenu();
+  });
+  syncMode();
+})();</script>
 </body>
 </html>
