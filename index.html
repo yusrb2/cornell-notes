@@ -204,5 +204,57 @@ html, body { min-height: 100%; background: #fff; color: #1f2328; font-family: "I
   renderEditor();
   window.__cornell = { getState: () => ({ notes, activeId, setActive: (id) => { activeId = id; }, persistNotes, renderEditor, setStatus, todayISO, toSlug }) };
 })();</script>
+<script>(() => {
+  const el = Object.fromEntries([...document.querySelectorAll("[id]")].map((n) => [n.id, n]));
+  const st = window.__cornell;
+  const closeMenu = () => { el.menuPopover.classList.add("hidden"); el.confirmBox.classList.add("hidden"); el.btnMenu.setAttribute("aria-expanded", "false"); };
+  const renderSelect = () => {
+    const { notes, activeId, toSlug } = st.getState();
+    const q = (el.searchInput.value || "").trim().toLowerCase();
+    const list = notes.filter((n) => !q || [n.date, n.title, n.topic, n.cue, n.notes, n.analogy, n.ref, n.summary, toSlug(n.title)].join(" ").toLowerCase().includes(q));
+    el.noteSelect.innerHTML = "";
+    if (!list.length) { el.noteSelect.innerHTML = "<option value=\"\">Tidak ada hasil</option>"; return; }
+    list.forEach((n) => {
+      const o = document.createElement("option");
+      o.value = n.id; o.textContent = (n.title || "").trim() || "Tanpa judul"; o.selected = n.id === activeId;
+      el.noteSelect.appendChild(o);
+    });
+  };
+  el.noteSelect.addEventListener("change", (e) => { if (!e.target.value) return; st.setActive(e.target.value); closeMenu(); st.renderEditor(); });
+  el.btnNew.addEventListener("click", () => {
+    const { notes, todayISO } = st.getState();
+    const n = { id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, date: todayISO(), title: "", topic: "", cue: "", notes: "", analogy: "", ref: "", summary: "" };
+    notes.unshift(n); st.setActive(n.id); el.searchInput.value = ""; closeMenu(); st.persistNotes(); renderSelect(); st.renderEditor(); el.titleInput.focus(); st.setStatus("Tersimpan");
+  });
+  el.btnMenu.addEventListener("click", (e) => { e.stopPropagation(); const h = el.menuPopover.classList.contains("hidden"); el.menuPopover.classList.toggle("hidden", !h); el.btnMenu.setAttribute("aria-expanded", String(h)); if (!h) el.confirmBox.classList.add("hidden"); });
+  el.menuPopover.addEventListener("click", (e) => e.stopPropagation());
+  document.addEventListener("click", closeMenu);
+  el.searchInput.addEventListener("input", renderSelect);
+  el.btnRandom.addEventListener("click", () => {
+    const { notes, activeId } = st.getState();
+    if (!notes.length) return;
+    const pool = notes.length > 1 ? notes.filter((n) => n.id !== activeId) : notes;
+    st.setActive(pool[Math.floor(Math.random() * pool.length)].id);
+    closeMenu(); renderSelect(); st.renderEditor();
+  });
+  el.btnDeleteTrigger.addEventListener("click", () => {
+    const { notes, activeId } = st.getState();
+    const n = notes.find((x) => x.id === activeId);
+    if (!n) return;
+    el.confirmText.textContent = `Hapus "${(n.title || "").trim() || "catatan ini"}"?`;
+    el.confirmBox.classList.remove("hidden");
+  });
+  el.btnCancelDelete.addEventListener("click", () => el.confirmBox.classList.add("hidden"));
+  el.btnConfirmDelete.addEventListener("click", () => {
+    const { notes, activeId, todayISO } = st.getState();
+    if (notes.length === 1) { Object.assign(notes[0], { date: todayISO(), title: "", topic: "", cue: "", notes: "", analogy: "", ref: "", summary: "" }); }
+    else { const i = notes.findIndex((x) => x.id === activeId); if (i >= 0) notes.splice(i, 1); st.setActive(notes[0].id); }
+    closeMenu(); st.persistNotes(); renderSelect(); st.renderEditor(); st.setStatus("Catatan dihapus"); setTimeout(() => st.setStatus("Tersimpan"), 1600);
+  });
+  el.titleInput.addEventListener("input", () => clearTimeout(window.__selT) && (window.__selT = setTimeout(renderSelect, 360)));
+  renderSelect();
+  window.__cornell.closeMenu = closeMenu;
+  window.__cornell.renderSelect = renderSelect;
+})();</script>
 </body>
 </html>
