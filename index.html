@@ -256,5 +256,33 @@ html, body { min-height: 100%; background: #fff; color: #1f2328; font-family: "I
   window.__cornell.closeMenu = closeMenu;
   window.__cornell.renderSelect = renderSelect;
 })();</script>
+<script>(() => {
+  const el = Object.fromEntries([...document.querySelectorAll("[id]")].map((n) => [n.id, n]));
+  const st = window.__cornell;
+  const buildMarkdown = (n) => {
+    const date = n.date || st.todayISO(), slug = st.toSlug(n.title);
+    const refParts = [n.ref, n.analogy && `Analogi: ${n.analogy.trim()}`].map((x) => (x || "").trim()).filter(Boolean);
+    const lines = [`# ${date} - ${slug}`, (n.topic || "").trim() ? `tags: ${n.topic.trim()}` : null, "", `Q: ${(n.cue || "").trim().replace(/\n+/g, " / ")}`, `A: ${(n.notes || "").trim()}`, `Ref: ${refParts.join(" | ")}`].filter((x) => x !== null);
+    if ((n.summary || "").trim()) lines.push(`Ringkasan: ${n.summary.trim()}`);
+    return { filename: `${date}-${slug}.md`, content: lines.join("\n") };
+  };
+  const activeMd = () => { const { notes, activeId } = st.getState(); const n = notes.find((x) => x.id === activeId); return n ? buildMarkdown(n) : null; };
+  const copyMarkdown = () => {
+    const md = activeMd(); if (!md) return;
+    const t = document.createElement("textarea"); t.value = md.content; t.style.cssText = "position:fixed;opacity:0";
+    document.body.appendChild(t); t.select(); document.execCommand("copy"); document.body.removeChild(t);
+    st.closeMenu(); st.setStatus("Markdown disalin"); setTimeout(() => st.setStatus("Tersimpan"), 1600);
+  };
+  const downloadMarkdown = () => {
+    const md = activeMd(); if (!md) return;
+    const url = URL.createObjectURL(new Blob([md.content], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a"); a.href = url; a.download = md.filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+    st.closeMenu(); st.setStatus("File diunduh"); setTimeout(() => st.setStatus("Tersimpan"), 1600);
+  };
+  [el.btnCopyMenu, el.btnCopyMd].forEach((b) => b.addEventListener("click", copyMarkdown));
+  [el.btnDownloadMenu, el.btnDownloadMd].forEach((b) => b.addEventListener("click", downloadMarkdown));
+  window.__cornell.buildMarkdown = buildMarkdown;
+})();</script>
 </body>
 </html>
